@@ -4,10 +4,11 @@ import {
   SubscribeMessage,
 } from '@nestjs/websockets';
 import { Server } from 'socket.io';
-import { Logger } from '@nestjs/common';
+import { Logger, Optional } from '@nestjs/common';
 import { SttService } from '../media/stt/stt.service';
 import { TtsService } from '../media/tts/tts.service';
 import { ConversationOrchestrator } from '../orchestrator/orchestrator.service';
+import { AuthService } from '../auth/auth.service';
 
 @WebSocketGateway({ cors: { origin: '*' } })
 export class AudioGateway {
@@ -18,24 +19,35 @@ export class AudioGateway {
     private readonly sttService: SttService,
     private readonly orchestrator: ConversationOrchestrator,
     private readonly ttsService: TtsService,
+    @Optional() private readonly authService?: AuthService,
   ) {}
 
   handleConnection(client: any) {
+    const token = client.handshake?.auth?.token;
     const expectedKey = process.env.API_KEY;
-    if (expectedKey) {
-      const clientKey =
-        client.handshake?.auth?.apiKey ||
-        client.handshake?.headers?.['x-api-key'] ||
-        client.handshake?.query?.apiKey;
-
-      if (clientKey !== expectedKey) {
+    const clientKey = client.handshake?.auth?.apiKey || client.handshake?.headers?.['x-api-key'] || client.handshake?.query?.apiKey;
+    if (token && this.authService) {
+      try {
+        client.data.user = this.authService.verify(token);
+      } catch {
+        client.disconnect(true);
+        return;
+      }
+    } else if (!expectedKey || clientKey !== expectedKey) {
         this.logger.warn(
           `Unauthorized WebSocket connection rejected: ${client.id}`,
         );
         client.disconnect(true);
         return;
+    } else {
+      const apiKeyClientId = process.env.API_KEY_CLIENT_ID;
+      if (!apiKeyClientId) {
+        client.disconnect(true);
+        return;
       }
+      client.data.user = { clientId: apiKeyClientId };
     }
+    client.emit('tts-mode', process.env.TTS_PROVIDER?.toLowerCase() || 'browser');
     this.logger.log(`Client authenticated & connected: ${client.id}`);
   }
 
@@ -50,10 +62,10 @@ export class AudioGateway {
 
     try {
       // 1. Convert incoming raw WebM/Ogg audio to text (STT)
-      const audioBuffer = Buffer.from(payload);
-      const sttResult = await this.sttService.transcribe(audioBuffer);
-
-      this.logger.log(`Transcribed text: "${sttResult.transcript}"`);
+      const isEnvelope = payload && typeof payload === 'object' && 'audio' in payload;
+      const audioBuffer = Buffer.from(isEnvelope ? payload.audio : payload);
+      const mimeType = isEnvelope ? payload.mimeType : 'audio/webm';
+      const sttResult = await this.sttService.transcribe(audioBuffer, mimeType);
 
       if (!sttResult.transcript || sttResult.transcript.trim() === '') {
         this.logger.warn('Empty transcript received, skipping processing.');
@@ -71,21 +83,18 @@ export class AudioGateway {
       stage = 'conversation';
       const orchestratorResponse = await this.orchestrator.process({
         phone: client.id, // using client ID as phone number for local testing
-        clientId: client.handshake?.auth?.clientId || process.env.DEFAULT_CLIENT_ID || 'default',
+        clientId: client.data?.user?.clientId,
         transcript: sttResult.transcript,
       });
 
-      this.logger.log(`AI Response: "${orchestratorResponse.text}"`);
       client.emit('ai-text', orchestratorResponse.text);
 
-      // 3. Synthesize the AI's text response back into speech (TTS)
-      stage = 'speech';
-      const ttsResult = await this.ttsService.synthesize(
-        orchestratorResponse.text,
-      );
-
-      // 4. Send the generated AI voice bytes back to the caller
-      client.emit('audio-echo', ttsResult.audio);
+      // Browser speechSynthesis is the default. ElevenLabs remains opt-in.
+      if (process.env.TTS_PROVIDER?.toLowerCase() === 'elevenlabs') {
+        stage = 'speech';
+        const ttsResult = await this.ttsService.synthesize(orchestratorResponse.text);
+        client.emit('audio-echo', ttsResult.audio);
+      }
 
       this.logger.log(
         `Successfully streamed audio response back to ${client.id}`,

@@ -7,11 +7,12 @@ export class CallsService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async createCall(phone: string, intent?: string, transcript?: string) {
+  async createCall(phone: string, clientId: string, intent?: string, transcript?: string) {
     this.logger.log(`Logging new call initialization for phone: ${phone}`);
     return this.prisma.call.create({
       data: {
         phone,
+        clientId,
         intent: intent ?? null,
         transcript: transcript ?? null,
       },
@@ -41,8 +42,8 @@ export class CallsService {
     });
   }
 
-  async findAllCalls() {
+  async findAllCalls(clientId: string) {
     this.logger.log('Retrieving all call records');
-    return this.prisma.call.findMany();
+    return this.prisma.call.findMany({ where: { clientId } });
   }
 }

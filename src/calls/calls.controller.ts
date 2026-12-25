@@ -1,8 +1,10 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { CallsService } from './calls.service';
 import { ConversationOrchestrator } from '../orchestrator/orchestrator.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Controller('calls')
+@UseGuards(JwtAuthGuard)
 export class CallsController {
   constructor(
     private readonly callsService: CallsService,
@@ -10,13 +12,17 @@ export class CallsController {
   ) {}
 
   @Get()
-  findAll() {
-    return this.callsService.findAllCalls();
+  findAll(@Req() request: any) {
+    return this.callsService.findAllCalls(request.user.clientId);
   }
 
   @Post()
-  async create(@Body() body: any) {
-    const result = await this.orchestrator.process(body);
+  async create(@Req() request: any, @Body() body: any) {
+    const result = await this.orchestrator.process({
+      phone: body.phone,
+      transcript: body.transcript,
+      clientId: request.user.clientId,
+    });
     return {
       call: result.metadata?.callRecord,
       intent: result.metadata?.intent,

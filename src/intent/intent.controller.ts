@@ -1,7 +1,9 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards } from '@nestjs/common';
 import { IntentService } from './intent.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Controller('intent')
+@UseGuards(JwtAuthGuard)
 export class IntentController {
   constructor(private readonly intentService: IntentService) {}
 
