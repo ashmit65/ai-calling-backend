@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import OpenAI from 'openai';
+import type { ReasoningEffort } from 'openai/resources/shared';
 
 export interface LlmResult {
   response: string;
@@ -10,24 +11,39 @@ export interface LlmResult {
 export class LlmService {
   private readonly logger = new Logger(LlmService.name);
   private readonly client: OpenAI;
+  private readonly reasoningEffort: ReasoningEffort;
 
   constructor() {
+    const configuredEffort = process.env.GROQ_REASONING_EFFORT;
+    const allowedEfforts: ReasoningEffort[] = [
+      'none',
+      'minimal',
+      'low',
+      'medium',
+      'high',
+      'xhigh',
+    ];
+    this.reasoningEffort = allowedEfforts.includes(configuredEffort as ReasoningEffort)
+      ? (configuredEffort as ReasoningEffort)
+      : 'low';
     this.client = new OpenAI({
-      apiKey: process.env.NVIDIA_API_KEY,
-      baseURL: 'https://integrate.api.nvidia.com/v1',
+      apiKey: process.env.GROQ_API_KEY,
+      baseURL: process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1',
+      timeout: 10000,
     });
   }
 
   async ask(transcript: string): Promise<LlmResult> {
     try {
       const completion = await this.client.chat.completions.create({
-        model: 'meta/llama-3.2-11b-vision-instruct',
+        model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
         max_tokens: 300,
+        reasoning_effort: this.reasoningEffort,
         messages: [
           {
             role: 'system',
             content:
-              'You are a helpful AI phone receptionist. Keep responses concise and professional. Respond as if you are speaking on a phone call.',
+              'You are a helpful AI voice receptionist. Give concise, professional spoken replies: usually 1–3 short sentences. Answer directly and never return an empty response.',
           },
           {
             role: 'user',
@@ -35,9 +51,10 @@ export class LlmService {
           },
         ],
       });
+      this.logger.log(`Groq finish_reason=${completion.choices?.[0]?.finish_reason ?? 'unknown'}`);
 
       const response =
-        completion.choices?.[0]?.message?.content ??
+        completion.choices?.[0]?.message?.content?.trim() ||
         'I apologize, I could not generate a response.';
 
       const tokenCount =
@@ -45,13 +62,8 @@ export class LlmService {
         (completion.usage?.completion_tokens ?? 0);
 
       return { response, tokenCount };
-    } catch (error) {
-      this.logger.error('LLM call failed', error);
-      return {
-        response:
-          'I apologize, but I am unable to process your request right now. Let me connect you to a human agent.',
-        tokenCount: 0,
-      };
+    } catch (error: unknown) {
+      return this.fallback(error);
     }
   }
 
@@ -63,7 +75,25 @@ export class LlmService {
   }
 
   private async askWithSystem(transcript: string, system: string): Promise<LlmResult> {
-    const completion = await this.client.chat.completions.create({ model: 'meta/llama-3.2-11b-vision-instruct', max_tokens: 300, messages: [{ role: 'system', content: system }, { role: 'user', content: transcript }] });
-    return { response: completion.choices?.[0]?.message?.content ?? 'I apologize, I could not generate a response.', tokenCount: (completion.usage?.prompt_tokens ?? 0) + (completion.usage?.completion_tokens ?? 0) };
+    try {
+      const completion = await this.client.chat.completions.create({ model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b', max_tokens: 300, reasoning_effort: this.reasoningEffort, messages: [{ role: 'system', content: system }, { role: 'user', content: transcript }] });
+      this.logger.log(`Groq finish_reason=${completion.choices?.[0]?.finish_reason ?? 'unknown'}`);
+      return { response: completion.choices?.[0]?.message?.content?.trim() || 'I apologize, I could not generate a response.', tokenCount: (completion.usage?.prompt_tokens ?? 0) + (completion.usage?.completion_tokens ?? 0) };
+    } catch (error: unknown) {
+      return this.fallback(error);
+    }
+  }
+
+  private fallback(error: unknown): LlmResult {
+    const status = typeof error === 'object' && error !== null && 'status' in error ? error.status : undefined;
+    const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
+    if (status === 429) {
+      return { response: 'I’m receiving too many requests right now. Please try again in a moment.', tokenCount: 0 };
+    }
+    if (code === 'ETIMEDOUT' || code === 'ECONNABORTED' || code === 'timeout') {
+      return { response: 'The assistant took too long to respond. Please try again.', tokenCount: 0 };
+    }
+    this.logger.warn('Groq LLM request failed');
+    return { response: 'I’m unable to respond right now. Please try again shortly.', tokenCount: 0 };
   }
 }
