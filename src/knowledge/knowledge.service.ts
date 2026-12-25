@@ -6,7 +6,7 @@ export interface KnowledgeMatch { content: string; score: number; documentId: st
 
 @Injectable()
 export class KnowledgeService {
-  private readonly embeddings = new OpenAI({ apiKey: process.env.NVIDIA_API_KEY, baseURL: 'https://integrate.api.nvidia.com/v1' });
+  private embeddings?: OpenAI;
   constructor(private readonly prisma: PrismaService) {}
 
   async ingest(clientId: string, title: string, rawText: string) {
@@ -39,6 +39,7 @@ export class KnowledgeService {
   private async embed(input: string): Promise<number[] | null> {
     if (!process.env.NVIDIA_API_KEY) return null;
     try {
+      this.embeddings ??= new OpenAI({ apiKey: process.env.NVIDIA_API_KEY, baseURL: 'https://integrate.api.nvidia.com/v1' });
       const result = await this.embeddings.embeddings.create({ model: process.env.EMBEDDING_MODEL || 'nvidia/nv-embedqa-e5-v5', input });
       return result.data[0]?.embedding || null;
     } catch { return null; }
