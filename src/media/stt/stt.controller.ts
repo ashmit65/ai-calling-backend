@@ -6,12 +6,15 @@ import {
   BadRequestException,
   HttpCode,
   HttpStatus,
+  UseGuards,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { SttService } from './stt.service';
 import { SttResponse } from './stt.interface';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 
 @Controller('stt')
+@UseGuards(JwtAuthGuard)
 export class SttController {
   constructor(private readonly sttService: SttService) {}
 

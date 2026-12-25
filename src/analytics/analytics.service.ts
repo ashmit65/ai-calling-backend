@@ -23,8 +23,14 @@ export class AnalyticsService {
     });
   }
 
-  async getSummary() {
-    const analytics = await this.prisma.callAnalytics.findMany();
+  async getSummary(clientId: string) {
+    const calls = await this.prisma.call.findMany({
+      where: { clientId },
+      select: { id: true },
+    });
+    const analytics = await this.prisma.callAnalytics.findMany({
+      where: { callId: { in: calls.map((call) => call.id) } },
+    });
 
     const branchCounts: Record<string, number> = {};
     const branchLatencies: Record<string, number[]> = {};

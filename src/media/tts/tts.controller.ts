@@ -4,11 +4,14 @@ import {
   Body,
   Res,
   BadRequestException,
+  UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { TtsService } from './tts.service';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 
 @Controller('tts')
+@UseGuards(JwtAuthGuard)
 export class TtsController {
   constructor(private readonly ttsService: TtsService) {}
 

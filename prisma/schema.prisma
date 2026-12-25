@@ -25,6 +25,7 @@ model Client {
   active       Boolean             @default(true)
   createdAt    DateTime            @default(now())
   documents    KnowledgeDocument[]
+  users        User[]
 }
 
 model KnowledgeDocument {
@@ -47,6 +48,7 @@ model KnowledgeChunk {
   clientId   String
   content    String
   terms      String
+  embedding  Json?
   createdAt  DateTime          @default(now())
   document   KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
   @@index([clientId])
@@ -65,8 +67,14 @@ model Call {
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
-  password  String
+  passwordHash String
+  name      String?
+  role      String   @default("CLIENT_ADMIN")
+  clientId  String?
+  active    Boolean  @default(true)
   createdAt DateTime @default(now())
+  client    Client?  @relation(fields: [clientId], references: [id])
+  @@index([clientId])
 }
 
 model CallAnalytics {

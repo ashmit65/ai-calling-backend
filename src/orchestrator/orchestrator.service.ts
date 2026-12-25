@@ -43,8 +43,10 @@ export class ConversationOrchestrator {
     this.logger.log(`Received process request for phone: ${input.phone}`);
 
     // 1. Initial Call Session Registration
+    if (!input.clientId) throw new Error('Authenticated clientId is required');
     const callRecord = await this.callsService.createCall(
       input.phone,
+      input.clientId,
       undefined,
       input.transcript,
     );
@@ -61,7 +63,7 @@ export class ConversationOrchestrator {
     const context: ConversationContext = {
       callId: callRecord.id,
       phone: input.phone,
-      clientId: input.clientId || process.env.DEFAULT_CLIENT_ID || 'default',
+      clientId: input.clientId,
       transcript: input.transcript,
       currentIntent: intent,
       confidence,
