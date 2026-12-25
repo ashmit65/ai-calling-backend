@@ -24,6 +24,7 @@ import { HealthModule } from './health/health.module';
 import { join } from 'path';
 
 import { ApiKeyGuard } from './common/guards/api-key.guard';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { ApiKeyGuard } from './common/guards/api-key.guard';
     SttModule,
     TtsModule,
     HealthModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [
