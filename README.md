@@ -15,7 +15,7 @@
 
 ---
 
-## 🏗️ Architecture & Real-Time Data Flow
+## Architecture & Request Flow
 
 ```mermaid
 sequenceDiagram
@@ -23,25 +23,25 @@ sequenceDiagram
     actor Caller as Web Client / Caller Mic
     participant WS as Audio Gateway (WebSocket)
     participant Auth as Auth & Guards (JWT / API Key)
-    participant STT as Deepgram STT (Nova-2)
+    participant STT as STT Provider (Groq Whisper or Deepgram)
     participant Orch as Conversation Orchestrator
     participant Dec as Decision Engine & Router
     participant Redis as Redis Cache (Intent / Session)
     participant KB as Multi-Tenant RAG (Prisma & Embeddings)
-    participant LLM as NVIDIA NIM (Llama 3.2)
-    participant TTS as ElevenLabs TTS (Flash v2.5)
+    participant LLM as Groq Chat Model
+    participant TTS as Browser speechSynthesis or ElevenLabs
     participant DB as PostgreSQL (Call Logs & Analytics)
 
     Caller->>WS: Connect WebSocket (Handshake with JWT / API Key)
     WS->>Auth: Validate Credentials
     Auth-->>WS: Authorized
 
-    Caller->>WS: Stream Audio Buffer (Event: 'audio')
+    Caller->>WS: Send audio bytes and MIME type (Event: 'audio')
     WS->>STT: Transcribe Audio Stream
     STT-->>WS: Return Transcribed Text
     WS->>Caller: Emit 'user-text' Event
 
-    WS->>Orch: Process Transcript (Phone, ClientId, Text)
+    WS->>Orch: Process transcript with verified client ID
     Orch->>DB: Persist Call Session Record
     Orch->>Dec: Evaluate Intent & Handler Confidence
 
@@ -60,7 +60,7 @@ sequenceDiagram
         Dec->>KB: Semantic Search (Cosine Similarity on Chunks)
         alt Knowledge Chunks Found
             KB-->>Dec: Relevant Knowledge Context
-            Dec->>LLM: Grounded Generation (NVIDIA NIM + Context)
+            Dec->>LLM: Grounded generation with client context
             LLM-->>Dec: Return AI Grounded Response
         else No Knowledge Match
             Dec-->>Orch: Graceful Escalation ("Connect to customer care")
@@ -72,10 +72,14 @@ sequenceDiagram
     Orch-->>WS: Final Response Text
     WS->>Caller: Emit 'ai-text' Event
 
-    WS->>TTS: Synthesize Audio (ElevenLabs Flash v2.5)
-    TTS-->>WS: Return MP3 Audio Buffer
-    WS->>Caller: Emit 'audio-echo' (Binary Audio Stream)
-    Caller->>Caller: Play Audio Response in Browser
+    alt Browser TTS selected
+        Caller->>TTS: Speak reply with speechSynthesis
+    else ElevenLabs selected
+        WS->>TTS: Synthesize reply audio
+        TTS-->>WS: Return MP3 audio buffer
+        WS->>Caller: Emit 'audio-echo'
+        Caller->>Caller: Play audio response in browser
+    end
 ```
 
 ---
