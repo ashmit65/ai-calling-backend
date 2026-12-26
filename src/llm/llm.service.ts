@@ -33,7 +33,7 @@ export class LlmService {
     });
   }
 
-  async ask(transcript: string): Promise<LlmResult> {
+  async ask(transcript: string, history: Array<{ transcript: string | null; reply: string | null }> = [], userName?: string | null): Promise<LlmResult> {
     try {
       const completion = await this.client.chat.completions.create({
         model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
@@ -47,7 +47,7 @@ export class LlmService {
           },
           {
             role: 'user',
-            content: transcript,
+            content: `${history.map(turn => `User: ${turn.transcript || ''}\nAssistant: ${turn.reply || ''}`).join('\n').slice(-6000)}\nCurrent user message: ${transcript}`,
           },
         ],
       });

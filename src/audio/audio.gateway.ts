@@ -9,6 +9,7 @@ import { SttService } from '../media/stt/stt.service';
 import { TtsService } from '../media/tts/tts.service';
 import { ConversationOrchestrator } from '../orchestrator/orchestrator.service';
 import { AuthService } from '../auth/auth.service';
+import { randomUUID } from 'crypto';
 
 @WebSocketGateway({ cors: { origin: '*' } })
 export class AudioGateway {
@@ -55,6 +56,11 @@ export class AudioGateway {
     this.logger.log(`Client disconnected: ${client.id}`);
   }
 
+  @SubscribeMessage('new-chat')
+  handleNewChat(client: any) {
+    client.data.conversationId = randomUUID();
+  }
+
   @SubscribeMessage('audio')
   async handleAudio(client: any, payload: any) {
     this.logger.log(`Received audio payload from client: ${client.id}`);
@@ -76,6 +82,12 @@ export class AudioGateway {
         return;
       }
 
+      const user = client.data?.user;
+      if (!user?.id || !user?.clientId) {
+        client.emit('audio-error', { stage: 'conversation', message: 'User login is required to save chats.' });
+        return;
+      }
+
       // Send what the user said back to the frontend UI
       client.emit('user-text', sttResult.transcript);
 
@@ -84,6 +96,9 @@ export class AudioGateway {
       const orchestratorResponse = await this.orchestrator.process({
         phone: client.id, // using client ID as phone number for local testing
         clientId: client.data?.user?.clientId,
+        userId: user.id,
+        conversationId: client.data.conversationId || (client.data.conversationId = randomUUID()),
+        userName: user.name,
         transcript: sttResult.transcript,
       });
 

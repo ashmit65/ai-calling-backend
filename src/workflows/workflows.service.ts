@@ -16,7 +16,7 @@ export class WorkflowsService {
         action: 'cancel',
         status: 'pending',
         message:
-          'Your cancellation request has been received. A confirmation will be sent to your registered contact shortly.',
+          'To cancel an appointment, contact customer care with your appointment details.',
       };
     }
 
@@ -25,7 +25,7 @@ export class WorkflowsService {
         action: 'reschedule',
         status: 'pending',
         message:
-          'Your rescheduling request has been noted. Please provide your preferred date and time.',
+          'To reschedule an appointment, provide your preferred date and time so a support representative can help.',
       };
     }
 
@@ -37,9 +37,9 @@ export class WorkflowsService {
     ) {
       return {
         action: 'book',
-        status: 'confirmed',
+        status: 'pending',
         message:
-          'Your booking has been confirmed. You will receive a confirmation with the details shortly.',
+          'To book an appointment, provide your preferred date and time and a support representative will help schedule it.',
       };
     }
 

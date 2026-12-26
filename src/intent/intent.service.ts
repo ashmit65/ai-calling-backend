@@ -14,7 +14,7 @@ export class IntentService {
   async detect(
     transcript: string,
   ): Promise<{ intent: Intent; confidence: number }> {
-    const cacheKey = `intent:${Buffer.from(transcript).toString('base64')}`;
+    const cacheKey = `intent:v2:${Buffer.from(transcript).toString('base64')}`;
     const cached = await this.cache.get(cacheKey);
     if (cached) {
       try {
@@ -44,9 +44,9 @@ export class IntentService {
       lowered.includes('faq') ||
       lowered.includes('cost') ||
       lowered.includes('pricing') ||
-      lowered.includes('time') ||
-      lowered.includes('hours') ||
-      lowered.includes('open')
+      /\btime\b/.test(lowered) ||
+      /\bhours?\b/.test(lowered) ||
+      /\bopen\b/.test(lowered)
     ) {
       intent = Intent.FAQ;
       // higher confidence if it starts with the keyword, otherwise medium confidence

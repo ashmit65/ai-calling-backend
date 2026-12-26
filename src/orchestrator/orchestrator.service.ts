@@ -10,6 +10,7 @@ import { DecisionEngine } from './decision-engine.service';
 import { IntentService } from '../intent/intent.service';
 import { CallsService } from '../calls/calls.service';
 import { AnalyticsService } from '../analytics/analytics.service';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class ConversationOrchestrator {
@@ -38,22 +39,36 @@ export class ConversationOrchestrator {
     phone: string;
     transcript: string;
     clientId?: string;
+    userId?: string;
+    conversationId?: string;
+    userName?: string | null;
   }): Promise<ConversationResponse> {
     const startTime = Date.now();
     this.logger.log(`Received process request for phone: ${input.phone}`);
 
     // 1. Initial Call Session Registration
-    if (!input.clientId) throw new Error('Authenticated clientId is required');
+    if (!input.clientId || !input.userId) throw new Error('Authenticated client and user are required');
+    const conversationId = input.conversationId || randomUUID();
+    const history = this.callsService.recentTurns
+      ? await this.callsService.recentTurns(input.clientId, input.userId, conversationId)
+      : [];
+    const lastUserTurn = history.at(-1)?.transcript;
+    const followUp = /^(and|what about|how about|also|there)\b/i.test(input.transcript.trim());
+    const effectiveTranscript = followUp && lastUserTurn
+      ? `${lastUserTurn} ${input.transcript}`.slice(0, 1000)
+      : input.transcript.slice(0, 1000);
     const callRecord = await this.callsService.createCall(
       input.phone,
       input.clientId,
+      input.userId,
+      conversationId,
       undefined,
-      input.transcript,
+      effectiveTranscript,
     );
 
     // 2. Classify intent with continuous confidence scores
     const { intent, confidence } = await this.intentService.detect(
-      input.transcript,
+      effectiveTranscript,
     );
     this.logger.log(
       `Classified intent as ${intent} with confidence ${confidence.toFixed(2)}`,
@@ -64,7 +79,9 @@ export class ConversationOrchestrator {
       callId: callRecord.id,
       phone: input.phone,
       clientId: input.clientId,
-      transcript: input.transcript,
+      transcript: effectiveTranscript,
+      userName: input.userName,
+      history,
       currentIntent: intent,
       confidence,
     };
@@ -90,7 +107,7 @@ export class ConversationOrchestrator {
     const handlerResponse = await handler.handle(context);
 
     // 7. Update database record with determined intent
-    await this.callsService.updateCall(callRecord.id, { intent });
+    await this.callsService.updateCall(callRecord.id, { intent, reply: handlerResponse.text });
 
     // 8. Commit analytics data
     const latencyMs = Date.now() - startTime;

@@ -25,13 +25,15 @@ export class GroqWhisperProvider implements IsttProvider {
     const extension = EXTENSIONS[mimeType.toLowerCase()];
     if (!extension) throw new Error('Unsupported audio format.');
     try {
+      const prompt = this.config.get<string>('GROQ_STT_PROMPT')?.trim();
       const result = await this.client.audio.transcriptions.create({
         file: await toFile(audioBuffer, `recording.${extension}`, { type: mimeType }),
-        model: this.config.get<string>('GROQ_STT_MODEL', 'whisper-large-v3-turbo'),
+        model: this.config.get<string>('GROQ_STT_MODEL', 'whisper-large-v3'),
         response_format: 'json',
         language: this.config.get<string>('STT_LANGUAGE', 'en'),
+        ...(prompt ? { prompt } : {}),
       });
-      return { transcript: result.text || '', metadata: { provider: 'groq-whisper', model: this.config.get<string>('GROQ_STT_MODEL', 'whisper-large-v3-turbo'), language: this.config.get<string>('STT_LANGUAGE', 'en') } };
+      return { transcript: result.text || '', metadata: { provider: 'groq-whisper', model: this.config.get<string>('GROQ_STT_MODEL', 'whisper-large-v3'), language: this.config.get<string>('STT_LANGUAGE', 'en') } };
     } catch (error: any) {
       if (error?.status === 429) throw new InternalServerErrorException('Speech service is busy. Please try again shortly.');
       if (error?.code === 'ETIMEDOUT' || error?.code === 'ECONNABORTED' || error?.code === 'timeout') throw new InternalServerErrorException('Speech transcription took too long. Please try again.');

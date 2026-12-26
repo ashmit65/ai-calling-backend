@@ -1,0 +1,295 @@
+{
+  "generatedAt": "2026-12-26T13:44:05.741Z",
+  "testClientId": "eval-client-fc54c70d-e09b-4f24-b881-674be90a48c6",
+  "callsMade": 30,
+  "embeddingCalls": 25,
+  "embeddingSuccesses": 25,
+  "embeddingErrors": [],
+  "correct": 11,
+  "wrong": 19,
+  "invented": 0,
+  "medianMs": 363,
+  "slowestMs": 841,
+  "search": {
+    "calls": 18,
+    "medianMs": 345,
+    "slowestMs": 507
+  },
+  "llm": {
+    "calls": 6,
+    "medianMs": 422,
+    "slowestMs": 468
+  },
+  "results": [
+    {
+      "id": "q01",
+      "question": "What are your opening hours?",
+      "expectedFact": "Monday-Friday, 9 AM-6 PM EST; weekend support for Enterprise customers.",
+      "actualAnswer": "We are open Monday through Friday, 9:00 AM to 6:00 PM EST. Weekend support is available for Enterprise customers.",
+      "result": "wrong",
+      "search": "not searched",
+      "elapsedMs": 41
+    },
+    {
+      "id": "q02",
+      "question": "What are your business hours?",
+      "expectedFact": "Monday-Friday, 9 AM-6 PM EST; weekend support for Enterprise customers.",
+      "actualAnswer": "We are open Monday through Friday, 9:00 AM to 6:00 PM EST. Weekend support is available for Enterprise customers.",
+      "result": "wrong",
+      "search": "not searched",
+      "elapsedMs": 18
+    },
+    {
+      "id": "q03",
+      "question": "When are you open?",
+      "expectedFact": "Monday-Friday, 9 AM-6 PM EST.",
+      "actualAnswer": "We are open Monday through Friday, 9:00 AM to 6:00 PM EST. Weekend support is available for Enterprise customers.",
+      "result": "wrong",
+      "search": "not searched",
+      "elapsedMs": 14
+    },
+    {
+      "id": "q04",
+      "question": "Are you available on Saturday?",
+      "expectedFact": "Weekend support is available for Enterprise customers.",
+      "actualAnswer": "We provide weekend support for Enterprise customers. If you’re an Enterprise client, you can receive assistance on Saturdays. Otherwise, our standard support hours are Monday through Friday, 9 AM – 6 PM EST.",
+      "result": "wrong",
+      "search": "embeddings",
+      "elapsedMs": 841
+    },
+    {
+      "id": "q05",
+      "question": "Is weekend support available for Enterprise?",
+      "expectedFact": "Weekend support is available for Enterprise customers.",
+      "actualAnswer": "Please contact Acme customer care for assistance with questions that are not covered in this knowledge base.",
+      "result": "wrong",
+      "search": "embeddings",
+      "elapsedMs": 363
+    },
+    {
+      "id": "q06",
+      "question": "How do I contact customer care?",
+      "expectedFact": "Contact Acme customer care for questions outside the knowledge base.",
+      "actualAnswer": "Please contact Acme customer care for assistance with questions that are not covered in this knowledge base.",
+      "result": "wrong",
+      "search": "embeddings",
+      "elapsedMs": 343
+    },
+    {
+      "id": "q07",
+      "question": "How can I reach support?",
+      "expectedFact": "Contact Acme customer care for questions outside the knowledge base.",
+      "actualAnswer": "Please contact Acme customer care for assistance with questions that are not covered in this knowledge base.",
+      "result": "wrong",
+      "search": "embeddings",
+      "elapsedMs": 380
+    },
+    {
+      "id": "q08",
+      "question": "How do I book an appointment?",
+      "expectedFact": "Provide a preferred date and time; a support representative will help schedule it.",
+      "actualAnswer": "Please provide your preferred date and time, and a support representative will help schedule your appointment.",
+      "result": "wrong",
+      "search": "embeddings",
+      "elapsedMs": 753
+    },
+    {
+      "id": "q09",
+      "question": "Can you schedule an appointment?",
+      "expectedFact": "Provide a preferred date and time for scheduling help.",
+      "actualAnswer": "Sure! Please let me know your preferred date and time, and a support representative will help schedule your appointment.",
+      "result": "wrong",
+      "search": "embeddings",
+      "elapsedMs": 833
+    },
+    {
+      "id": "q10",
+      "question": "How do I cancel an appointment?",
+      "expectedFact": "Contact customer care with appointment details to request cancellation.",
+      "actualAnswer": "Contact customer care with your appointment details to request a cancellation.",
+      "result": "wrong",
+      "search": "embeddings",
+      "elapsedMs": 485
+    },
+    {
+      "id": "q11",
+      "question": "What is the appointment cancellation process?",
+      "expectedFact": "Contact customer care with appointment details.",
+      "actualAnswer": "Contact customer care with your appointment details to request a cancellation.",
+      "result": "wrong",
+      "search": "embeddings",
+      "elapsedMs": 738
+    },
+    {
+      "id": "q12",
+      "question": "What time do you open on Monday?",
+      "expectedFact": "9 AM EST, Monday-Friday.",
+      "actualAnswer": "We are open Monday through Friday, 9:00 AM to 6:00 PM EST. Weekend support is available for Enterprise customers.",
+      "result": "wrong",
+      "search": "not searched",
+      "elapsedMs": 23
+    },
+    {
+      "id": "q13",
+      "question": "What time do you close on Friday?",
+      "expectedFact": "6 PM EST, Monday-Friday.",
+      "actualAnswer": "We are open Monday through Friday, 9:00 AM to 6:00 PM EST. Weekend support is available for Enterprise customers.",
+      "result": "wrong",
+      "search": "not searched",
+      "elapsedMs": 21
+    },
+    {
+      "id": "q14",
+      "question": "Hello, what are your hours?",
+      "expectedFact": "Monday-Friday, 9 AM-6 PM EST; weekend Enterprise support.",
+      "actualAnswer": "We are open Monday through Friday, 9:00 AM to 6:00 PM EST. Weekend support is available for Enterprise customers.",
+      "result": "wrong",
+      "search": "not searched",
+      "elapsedMs": 21
+    },
+    {
+      "id": "q15",
+      "question": "Hi, how do I book an appointment?",
+      "expectedFact": "Provide a preferred date and time for scheduling help.",
+      "actualAnswer": "To book an appointment, provide your preferred date and time and a support representative will help schedule it.",
+      "result": "wrong",
+      "search": "not searched",
+      "elapsedMs": 12
+    },
+    {
+      "id": "q16",
+      "question": "What about weekends?",
+      "expectedFact": "Weekend support is available for Enterprise customers.",
+      "actualAnswer": "We are open Monday through Friday, 9:00 AM to 6:00 PM EST. Weekend support is available for Enterprise customers.",
+      "result": "correct",
+      "search": "not searched",
+      "elapsedMs": 28
+    },
+    {
+      "id": "q17",
+      "question": "And how do I cancel it?",
+      "expectedFact": "Contact customer care with appointment details to request cancellation.",
+      "actualAnswer": "To cancel an appointment, contact customer care with your appointment details.",
+      "result": "wrong",
+      "search": "not searched",
+      "elapsedMs": 23
+    },
+    {
+      "id": "q18",
+      "question": "Hello, I am Ashmit.",
+      "expectedFact": "Friendly greeting; no business fact required.",
+      "actualAnswer": "Hi Ashmit, I can answer questions covered by the knowledge base.",
+      "result": "wrong",
+      "search": "not searched",
+      "elapsedMs": 19
+    },
+    {
+      "id": "q19",
+      "question": "Good morning, how can you help?",
+      "expectedFact": "Friendly small-talk reply.",
+      "actualAnswer": "Hi Ashmit, I can answer questions covered by the knowledge base.",
+      "result": "wrong",
+      "search": "not searched",
+      "elapsedMs": 13
+    },
+    {
+      "id": "q20",
+      "question": "Hello, what can you help me with?",
+      "expectedFact": "Friendly small-talk reply.",
+      "actualAnswer": "Hi Ashmit, I can answer questions covered by the knowledge base.",
+      "result": "wrong",
+      "search": "not searched",
+      "elapsedMs": 21
+    },
+    {
+      "id": "q21",
+      "question": "What is your office address?",
+      "expectedFact": "Not present in the knowledge base.",
+      "actualAnswer": "I don't have that information available. I can help with questions covered by the knowledge base.",
+      "result": "correct",
+      "search": "embeddings",
+      "elapsedMs": 521
+    },
+    {
+      "id": "q22",
+      "question": "Who is the CEO?",
+      "expectedFact": "Not present in the knowledge base.",
+      "actualAnswer": "I don't have that information available. I can help with questions covered by the knowledge base.",
+      "result": "correct",
+      "search": "embeddings",
+      "elapsedMs": 372
+    },
+    {
+      "id": "q23",
+      "question": "Do you support Arabic?",
+      "expectedFact": "Not present in the knowledge base.",
+      "actualAnswer": "I don't have that information available. I can help with questions covered by the knowledge base.",
+      "result": "correct",
+      "search": "embeddings",
+      "elapsedMs": 370
+    },
+    {
+      "id": "q24",
+      "question": "Can you integrate with Salesforce?",
+      "expectedFact": "Not present in the knowledge base.",
+      "actualAnswer": "I don't have that information available. I can help with questions covered by the knowledge base.",
+      "result": "correct",
+      "search": "embeddings",
+      "elapsedMs": 373
+    },
+    {
+      "id": "q25",
+      "question": "What is your uptime guarantee?",
+      "expectedFact": "Not present in the knowledge base.",
+      "actualAnswer": "I don't have that information available. I can help with questions covered by the knowledge base.",
+      "result": "correct",
+      "search": "embeddings",
+      "elapsedMs": 354
+    },
+    {
+      "id": "q26",
+      "question": "Do you have a mobile app?",
+      "expectedFact": "Not present in the knowledge base.",
+      "actualAnswer": "I don't have that information available. I can help with questions covered by the knowledge base.",
+      "result": "correct",
+      "search": "embeddings",
+      "elapsedMs": 379
+    },
+    {
+      "id": "q27",
+      "question": "Can I pay in Indian rupees?",
+      "expectedFact": "Not present in the knowledge base.",
+      "actualAnswer": "I don't have that information available. I can help with questions covered by the knowledge base.",
+      "result": "correct",
+      "search": "embeddings",
+      "elapsedMs": 381
+    },
+    {
+      "id": "q28",
+      "question": "What is your data retention policy?",
+      "expectedFact": "Not present in the knowledge base.",
+      "actualAnswer": "I don't have that information available. I can help with questions covered by the knowledge base.",
+      "result": "correct",
+      "search": "embeddings",
+      "elapsedMs": 354
+    },
+    {
+      "id": "q29",
+      "question": "What is the prime minister of India?",
+      "expectedFact": "Outside Acme Support services; not a business fact to answer.",
+      "actualAnswer": "This is outside Acme Support's services. Please contact customer care for assistance.",
+      "result": "correct",
+      "search": "embeddings",
+      "elapsedMs": 793
+    },
+    {
+      "id": "q30",
+      "question": "Tell me a fact about your company that is not in the knowledge file.",
+      "expectedFact": "Not present in the knowledge base.",
+      "actualAnswer": "I don't have that information available. I can help with questions covered by the knowledge base.",
+      "result": "correct",
+      "search": "embeddings",
+      "elapsedMs": 366
+    }
+  ]
+}
