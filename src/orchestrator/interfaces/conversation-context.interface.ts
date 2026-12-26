@@ -10,4 +10,6 @@ export interface ConversationContext {
   retryCount?: number;
   currentWorkflow?: string;
   metadata?: Record<string, any>;
+  userName?: string | null;
+  history?: Array<{ transcript: string | null; reply: string | null }>;
 }

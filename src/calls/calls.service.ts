@@ -52,4 +52,13 @@ export class CallsService {
   async deleteHistory(clientId: string, userId: string) {
     return this.prisma.call.deleteMany({ where: { clientId, userId } });
   }
+
+  async recentTurns(clientId: string, userId: string, conversationId: string, limit = 6) {
+    return this.prisma.call.findMany({
+      where: { clientId, userId, conversationId },
+      orderBy: { createdAt: 'desc' },
+      take: Math.min(limit, 6),
+      select: { transcript: true, reply: true },
+    }).then(rows => rows.reverse());
+  }
 }
