@@ -9,7 +9,10 @@ export class RagHandler implements ConversationHandler {
   constructor(private readonly knowledge: KnowledgeService, private readonly llm: LlmService) {}
   getIdentifier() { return 'rag' as const; }
   async handle(context: ConversationContext): Promise<ConversationResponse> {
-    if (/^(hi|hello|hey|good morning|good afternoon|good evening)\b[.!?,\s]*$/i.test(context.transcript.trim())) {
+    const text = context.transcript.trim();
+    const startsWithGreeting = /^(hi|hello|hey|good morning|good afternoon|good evening)\b/i.test(text);
+    const asksBusinessQuestion = /\b(hours?|open|price|pricing|cost|services?|support|product|appointment|book|schedule|where|when|what|how|can)\b/i.test(text.replace(/^(hi|hello|hey|good morning|good afternoon|good evening)[,!.\s]*/i, ''));
+    if (startsWithGreeting && !asksBusinessQuestion) {
       return {
         text: 'Hello! How can I help you today?',
         handler: 'rag',
