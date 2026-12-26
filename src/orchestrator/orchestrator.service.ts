@@ -10,6 +10,7 @@ import { DecisionEngine } from './decision-engine.service';
 import { IntentService } from '../intent/intent.service';
 import { CallsService } from '../calls/calls.service';
 import { AnalyticsService } from '../analytics/analytics.service';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class ConversationOrchestrator {
@@ -38,15 +39,20 @@ export class ConversationOrchestrator {
     phone: string;
     transcript: string;
     clientId?: string;
+    userId?: string;
+    conversationId?: string;
   }): Promise<ConversationResponse> {
     const startTime = Date.now();
     this.logger.log(`Received process request for phone: ${input.phone}`);
 
     // 1. Initial Call Session Registration
-    if (!input.clientId) throw new Error('Authenticated clientId is required');
+    if (!input.clientId || !input.userId) throw new Error('Authenticated client and user are required');
+    const conversationId = input.conversationId || randomUUID();
     const callRecord = await this.callsService.createCall(
       input.phone,
       input.clientId,
+      input.userId,
+      conversationId,
       undefined,
       input.transcript,
     );
@@ -90,7 +96,7 @@ export class ConversationOrchestrator {
     const handlerResponse = await handler.handle(context);
 
     // 7. Update database record with determined intent
-    await this.callsService.updateCall(callRecord.id, { intent });
+    await this.callsService.updateCall(callRecord.id, { intent, reply: handlerResponse.text });
 
     // 8. Commit analytics data
     const latencyMs = Date.now() - startTime;

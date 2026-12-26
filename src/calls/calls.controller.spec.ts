@@ -16,6 +16,7 @@ describe('CallsController', () => {
           provide: CallsService,
           useValue: {
             findAllCalls: jest.fn(),
+            deleteHistory: jest.fn(),
           },
         },
         {
@@ -34,8 +35,8 @@ describe('CallsController', () => {
     expect(controller).toBeDefined();
   });
 
-  it('uses the verified clientId for reads and creates, ignoring body clientId', async () => {
-    const request = { user: { clientId: 'client-a' } };
+  it('uses verified user and client identity for reads and creates, ignoring body identity', async () => {
+    const request = { user: { id: 'user-a', clientId: 'client-a' } };
     const result = { handler: 'faq', metadata: {} } as any;
     const callsService = (controller as any).callsService;
     const orchestrator = (controller as any).orchestrator;
@@ -49,11 +50,23 @@ describe('CallsController', () => {
       clientId: 'client-b',
     });
 
-    expect(callsService.findAllCalls).toHaveBeenCalledWith('client-a');
+    expect(callsService.findAllCalls).toHaveBeenCalledWith('client-a', 'user-a');
     expect(orchestrator.process).toHaveBeenCalledWith({
       phone: 'caller',
       transcript: 'hello',
       clientId: 'client-a',
+      userId: 'user-a',
     });
+  });
+
+  it('reads and deletes only the logged-in user history within the client', async () => {
+    const request = { user: { id: 'user-a', clientId: 'client-a' } };
+    const callsService = (controller as any).callsService;
+    await controller.findAll(request);
+    await controller.deleteHistory(request);
+    expect(callsService.findAllCalls).toHaveBeenCalledWith('client-a', 'user-a');
+    expect(callsService.deleteHistory).toHaveBeenCalledWith('client-a', 'user-a');
+    expect(callsService.findAllCalls).not.toHaveBeenCalledWith('client-a', 'user-b');
+    expect(callsService.deleteHistory).not.toHaveBeenCalledWith('client-a', 'user-b');
   });
 });

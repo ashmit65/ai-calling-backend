@@ -1,6 +1,4 @@
 -- Create client-scoped knowledge storage without modifying existing call data.
-ALTER TABLE "Call" ADD COLUMN "clientId" TEXT;
-
 CREATE TABLE "Client" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,

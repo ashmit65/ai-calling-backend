@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { CallsService } from './calls.service';
 import { ConversationOrchestrator } from '../orchestrator/orchestrator.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -13,7 +13,8 @@ export class CallsController {
 
   @Get()
   findAll(@Req() request: any) {
-    return this.callsService.findAllCalls(request.user.clientId);
+    if (!request.user.clientId || !request.user.id) return [];
+    return this.callsService.findAllCalls(request.user.clientId, request.user.id);
   }
 
   @Post()
@@ -22,6 +23,7 @@ export class CallsController {
       phone: body.phone,
       transcript: body.transcript,
       clientId: request.user.clientId,
+      userId: request.user.id,
     });
     return {
       call: result.metadata?.callRecord,
@@ -29,5 +31,11 @@ export class CallsController {
       branch: result.handler.toUpperCase(),
       response: result.metadata?.branchResponse,
     };
+  }
+
+  @Delete()
+  deleteHistory(@Req() request: any) {
+    if (!request.user.clientId || !request.user.id) return { count: 0 };
+    return this.callsService.deleteHistory(request.user.clientId, request.user.id);
   }
 }

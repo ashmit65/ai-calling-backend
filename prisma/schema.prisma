@@ -59,9 +59,15 @@ model Call {
   id          String   @id @default(uuid())
   phone       String
   transcript  String?
+  reply       String?
+  conversationId String?
   intent      String?
   createdAt   DateTime @default(now())
   clientId    String?
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([clientId, userId, createdAt])
+  @@index([conversationId])
 }
 
 model User {
@@ -71,6 +77,7 @@ model User {
   name      String?
   role      String   @default("CLIENT_ADMIN")
   clientId  String?
+  calls     Call[]
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
   client    Client?  @relation(fields: [clientId], references: [id])

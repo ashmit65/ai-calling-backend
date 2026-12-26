@@ -16,14 +16,14 @@ describe('AudioGateway', () => {
   });
 
   it('accepts a WebSocket connection with a valid JWT', () => {
-    const verify = jest.fn().mockReturnValue({ clientId: 'client-a' });
+    const verify = jest.fn().mockReturnValue({ id: 'user-a', clientId: 'client-a' });
     const gateway = new AudioGateway({} as any, {} as any, {} as any, { verify } as any);
     const client = { id: 'authenticated', data: {}, handshake: { auth: { token: 'jwt' } }, disconnect: jest.fn(), emit: jest.fn() };
 
     gateway.handleConnection(client);
 
     expect(verify).toHaveBeenCalledWith('jwt');
-    expect(client.data.user).toEqual({ clientId: 'client-a' });
+    expect(client.data.user).toEqual({ id: 'user-a', clientId: 'client-a' });
     expect(client.disconnect).not.toHaveBeenCalled();
   });
 
@@ -50,7 +50,7 @@ describe('AudioGateway', () => {
       synthesize: jest.fn().mockRejectedValue(new Error('TTS unavailable')),
     };
     const gateway = new AudioGateway(sttService, orchestrator, ttsService);
-    const client = { id: 'test-client', emit: jest.fn() };
+    const client = { id: 'test-client', data: { user: { id: 'user-a', clientId: 'client-a' } }, emit: jest.fn() };
 
     await gateway.handleAudio(client, Buffer.from('audio'));
 
@@ -91,7 +91,7 @@ describe('AudioGateway', () => {
     const orchestrator = { process: jest.fn().mockResolvedValue({ text: 'Hi' }) };
     const ttsService = { synthesize: jest.fn().mockResolvedValue({ audio: Buffer.from('audio') }) };
     const gateway = new AudioGateway(sttService, orchestrator, ttsService);
-    const client = { id: 'test-client', data: { user: { clientId: 'client-a' } }, emit: jest.fn() };
+    const client = { id: 'test-client', data: { user: { id: 'user-a', clientId: 'client-a' } }, emit: jest.fn() };
 
     await gateway.handleAudio(client, Buffer.from('audio'));
 
