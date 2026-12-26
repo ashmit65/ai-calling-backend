@@ -32,7 +32,7 @@ export class FaqService {
 
     return {
       answer:
-        "I'm sorry, I don't have an answer for that. Let me connect you to an agent.",
+        "I don't have that information available. I can help with questions covered by the knowledge base.",
       matched: false,
     };
   }

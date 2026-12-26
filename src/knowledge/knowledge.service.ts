@@ -7,6 +7,7 @@ export interface KnowledgeMatch { content: string; score: number; documentId: st
 @Injectable()
 export class KnowledgeService {
   private embeddings?: OpenAI;
+  public lastEmbeddingError?: { status?: number; message: string };
   constructor(private readonly prisma: PrismaService) {}
 
   async ingest(clientId: string, title: string, rawText: string) {
@@ -15,7 +16,7 @@ export class KnowledgeService {
     // Documents should separate entries with a blank line.
     const chunks = rawText.split(/\r?\n\s*\r?\n/).map((x) => x.trim()).filter(Boolean);
     const db = this.prisma as any;
-    const embedded = await Promise.all(chunks.map(async (content) => ({ clientId, content, terms: this.normalize(content), embedding: await this.embed(content) })));
+    const embedded = await Promise.all(chunks.map(async (content) => ({ clientId, content, terms: this.normalize(content), embedding: await this.embed(content, 'passage') })));
     return db.knowledgeDocument.create({
       data: { client: { connect: { id: clientId } }, title, rawText, chunks: { create: embedded } },
       include: { chunks: true },
@@ -23,26 +24,30 @@ export class KnowledgeService {
   }
 
   async search(clientId: string, query: string): Promise<KnowledgeMatch[]> {
-    const queryEmbedding = await this.embed(query);
+    const queryEmbedding = await this.embed(query, 'query');
     const chunks = await (this.prisma as any).knowledgeChunk.findMany({ where: { clientId }, take: 100 });
+    const useSemantic = Boolean(queryEmbedding && chunks.some((chunk) => Array.isArray(chunk.embedding)));
     const queryTerms = new Set(this.normalize(query).split(' ').filter((x) => x.length > 2));
     if (!queryTerms.size) return [];
     return chunks.map((chunk) => {
       const terms = new Set(chunk.terms.split(' '));
       const keywordScore = [...queryTerms].filter((term) => terms.has(term)).length / queryTerms.size;
       const semanticScore = queryEmbedding && Array.isArray(chunk.embedding) ? this.cosine(queryEmbedding, chunk.embedding) : 0;
-      const score = queryEmbedding ? semanticScore * 0.8 + keywordScore * 0.2 : keywordScore;
+      const score = useSemantic && Array.isArray(chunk.embedding) ? semanticScore * 0.8 + keywordScore * 0.2 : keywordScore;
       return { content: chunk.content, score, documentId: chunk.documentId };
-    }).filter((match) => match.score >= (queryEmbedding ? 0.45 : 0.25)).sort((a, b) => b.score - a.score).slice(0, 4);
+    }).filter((match) => match.score >= (useSemantic ? 0.45 : 0.25)).sort((a, b) => b.score - a.score).slice(0, 4);
   }
 
-  private async embed(input: string): Promise<number[] | null> {
-    if (!process.env.NVIDIA_API_KEY) return null;
+  private async embed(input: string, inputType: 'query' | 'passage'): Promise<number[] | null> {
     try {
-      this.embeddings ??= new OpenAI({ apiKey: process.env.NVIDIA_API_KEY, baseURL: 'https://integrate.api.nvidia.com/v1' });
-      const result = await this.embeddings.embeddings.create({ model: process.env.EMBEDDING_MODEL || 'nvidia/nv-embedqa-e5-v5', input });
+      if ((process.env.EMBEDDING_PROVIDER || 'jina').toLowerCase() !== 'jina' || !process.env.JINA_API_KEY) return null;
+      this.embeddings ??= new OpenAI({ apiKey: process.env.JINA_API_KEY, baseURL: 'https://api.jina.ai/v1' });
+      const result = await this.embeddings.embeddings.create({ model: process.env.EMBEDDING_MODEL || 'jina-embeddings-v5-text-small', input, task: inputType === 'query' ? 'retrieval.query' : 'retrieval.passage' } as any);
       return result.data[0]?.embedding || null;
-    } catch { return null; }
+    } catch (error: any) {
+      this.lastEmbeddingError = { status: error?.status, message: error?.message || 'Embedding request failed' };
+      return null;
+    }
   }
 
   private cosine(a: number[], b: number[]) {
@@ -63,7 +68,7 @@ export class KnowledgeService {
   async reindex(clientId: string) {
     const db = this.prisma as any;
     const chunks = await db.knowledgeChunk.findMany({ where: { clientId }, select: { id: true, content: true } });
-    for (const chunk of chunks) await db.knowledgeChunk.update({ where: { id: chunk.id }, data: { embedding: await this.embed(chunk.content) } });
+    for (const chunk of chunks) await db.knowledgeChunk.update({ where: { id: chunk.id }, data: { embedding: await this.embed(chunk.content, 'passage') } });
     return { indexed: chunks.length };
   }
 
