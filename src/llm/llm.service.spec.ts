@@ -40,4 +40,11 @@ describe('LlmService Groq client', () => {
     create.mockRejectedValue({ code: 'ETIMEDOUT' });
     await expect(new LlmService().ask('hello')).resolves.toMatchObject({ response: expect.stringContaining('too long') });
   });
+
+  it('passes bounded conversation history to the LLM', async () => {
+    create.mockResolvedValue({ choices: [{ message: { content: 'Hi Ashmit' } }], usage: {} });
+    await new LlmService().ask('How can you help?', [{ transcript: 'Hello', reply: 'Hi' }], 'Ashmit');
+    expect(create.mock.calls[0][0].messages[1].content).toContain('User: Hello');
+    expect(create.mock.calls[0][0].messages[1].content).toContain('Current user message: How can you help?');
+  });
 });

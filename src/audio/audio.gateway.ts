@@ -56,6 +56,11 @@ export class AudioGateway {
     this.logger.log(`Client disconnected: ${client.id}`);
   }
 
+  @SubscribeMessage('new-chat')
+  handleNewChat(client: any) {
+    client.data.conversationId = randomUUID();
+  }
+
   @SubscribeMessage('audio')
   async handleAudio(client: any, payload: any) {
     this.logger.log(`Received audio payload from client: ${client.id}`);
@@ -93,6 +98,7 @@ export class AudioGateway {
         clientId: client.data?.user?.clientId,
         userId: user.id,
         conversationId: client.data.conversationId || (client.data.conversationId = randomUUID()),
+        userName: user.name,
         transcript: sttResult.transcript,
       });
 

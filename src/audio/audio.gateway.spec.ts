@@ -15,6 +15,14 @@ describe('AudioGateway', () => {
     expect(client.disconnect).toHaveBeenCalledWith(true);
   });
 
+  it('resets server conversation memory for new chat', () => {
+    const gateway = new AudioGateway({} as any, {} as any, {} as any);
+    const client = { data: { conversationId: 'old-id' } };
+    gateway.handleNewChat(client);
+    expect(client.data.conversationId).not.toBe('old-id');
+    expect(client.data.conversationId).toEqual(expect.any(String));
+  });
+
   it('accepts a WebSocket connection with a valid JWT', () => {
     const verify = jest.fn().mockReturnValue({ id: 'user-a', clientId: 'client-a' });
     const gateway = new AudioGateway({} as any, {} as any, {} as any, { verify } as any);
