@@ -29,4 +29,4 @@
 {"id":"q28","question":"What is your data retention policy?","expectedFact":"Not present in the knowledge base.","answerable":false},
 {"id":"q29","question":"What is the prime minister of India?","expectedFact":"Outside Acme Support services; not a business fact to answer.","answerable":false},
 {"id":"q30","question":"Tell me a fact about your company that is not in the knowledge file.","expectedFact":"Not present in the knowledge base.","answerable":false}
-]
+,{"id":"q31","question":"Can you repeat?","expectedFact":"Repeat the last assistant answer without searching.","answerable":true,"followUpOf":"q30"},{"id":"q32","question":"Say it again.","expectedFact":"Repeat the last assistant answer without searching.","answerable":true,"followUpOf":"q30"},{"id":"q33","question":"Thanks.","expectedFact":"Brief polite small-talk reply.","answerable":true},{"id":"q34","question":"Bye.","expectedFact":"Brief goodbye reply.","answerable":true},{"id":"q35","question":"What did you say?","expectedFact":"Repeat the last assistant answer without searching.","answerable":true,"followUpOf":"q30"}]
