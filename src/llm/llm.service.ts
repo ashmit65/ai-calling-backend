@@ -43,7 +43,7 @@ export class LlmService {
           {
             role: 'system',
             content:
-              'You are a helpful AI voice receptionist. Give concise, professional spoken replies: usually 1–3 short sentences. Answer directly and never return an empty response.',
+              'Reply naturally in 1-2 spoken sentences. Do not say the words knowledge base. Offer only to answer supported questions. Claim no other actions or capabilities, and never return an empty response.',
           },
           {
             role: 'user',
@@ -70,7 +70,7 @@ export class LlmService {
   async askGrounded(question: string, context: string): Promise<LlmResult> {
     return this.askWithSystem(
       question,
-      `You are a customer support agent. Answer only using the knowledge-base context below. Never use general knowledge or guess. If the context does not answer the question, say: I don't have that information available. I'll connect you with customer care.\n\nKnowledge-base context:\n${context}`,
+      `You are a customer support agent. Answer only using the supplied context. Never use general knowledge or guess. If the context does not answer the question, say: I don't have that information available.\n\nSupplied context:\n${context}`,
     );
   }
 
@@ -88,6 +88,9 @@ export class LlmService {
     const status = typeof error === 'object' && error !== null && 'status' in error ? error.status : undefined;
     const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
     if (status === 429) {
+      const headers = (error as any)?.headers;
+      const retryAfter = typeof headers?.get === 'function' ? headers.get('retry-after') : headers?.['retry-after'];
+      this.logger.warn(`Groq rate limit hit; retry after ${retryAfter || 'unknown'}`);
       return { response: 'I’m receiving too many requests right now. Please try again in a moment.', tokenCount: 0 };
     }
     if (code === 'ETIMEDOUT' || code === 'ECONNABORTED' || code === 'timeout') {

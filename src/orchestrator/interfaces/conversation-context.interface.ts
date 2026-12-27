@@ -5,6 +5,7 @@ export interface ConversationContext {
   callId?: string;
   phone: string;
   transcript: string;
+  originalTranscript?: string;
   currentIntent?: Intent;
   confidence?: number;
   retryCount?: number;

@@ -2,7 +2,7 @@ import { RagHandler } from './rag.handler';
 
 describe('RagHandler conversational boundaries', () => {
   const knowledge = { search: jest.fn() };
-  const llm = { askGrounded: jest.fn() };
+  const llm = { ask: jest.fn(), askGrounded: jest.fn() };
   const handler = new RagHandler(knowledge as any, llm as any);
 
   beforeEach(() => jest.clearAllMocks());
@@ -46,5 +46,45 @@ describe('RagHandler conversational boundaries', () => {
     const result = await handler.handle({ transcript: 'What is your uptime guarantee?', clientId: 'c', callId: 'x', phone: 'p' } as any);
     expect(result.text).toContain("I don't have that information");
     expect(llm.askGrounded).not.toHaveBeenCalled();
+  });
+
+  it('uses an introduced name through the LLM greeting path', async () => {
+    llm.ask.mockResolvedValue({ response: 'Hi Ashmit, how can I help?', tokenCount: 4 });
+    const result = await handler.handle({ transcript: 'Hello. I am Ashmit.', history: [], clientId: 'c', callId: 'x', phone: 'p' } as any);
+    expect(llm.ask).toHaveBeenCalledWith('Hello. I am Ashmit.', [], 'Ashmit');
+    expect(result.text).toContain('Ashmit');
+  });
+
+  it('does not use an account display name when none was introduced', async () => {
+    llm.ask.mockResolvedValue({ response: 'Hello, how can I help?', tokenCount: 4 });
+    const result = await handler.handle({ transcript: 'Hello', history: [], userName: 'Demo User', clientId: 'c', callId: 'x', phone: 'p' } as any);
+    expect(llm.ask).toHaveBeenCalledWith('Hello', [], undefined);
+    expect(result.text).not.toContain('Demo User');
+  });
+
+  it('lets the LLM answer a name question from conversation history', async () => {
+    llm.ask.mockResolvedValue({ response: 'You said your name is Ashmit.', tokenCount: 5 });
+    const result = await handler.handle({ transcript: "What's my name?", history: [{ transcript: 'Hello, I am Ashmit.', reply: 'Nice to meet you.' }], clientId: 'c', callId: 'x', phone: 'p' } as any);
+    expect(llm.ask).toHaveBeenCalledWith("What's my name?", expect.any(Array), 'Ashmit');
+    expect(result.text).toContain('Ashmit');
+  });
+
+  it.each(['I am.', "I'm.", 'My name is.'])('asks for an incomplete name to be repeated: %s', async (transcript) => {
+    const result = await handler.handle({ transcript, history: [], clientId: 'c', callId: 'x', phone: 'p' } as any);
+    expect(result.text).toBe('Please repeat your name.');
+    expect(llm.ask).not.toHaveBeenCalled();
+  });
+
+  it('keeps a greeting natural without saying knowledge base', async () => {
+    llm.ask.mockResolvedValue({ response: 'Hi! How can I help?', tokenCount: 4 });
+    const result = await handler.handle({ transcript: 'Hello', history: [], clientId: 'c', callId: 'x', phone: 'p' } as any);
+    expect(result.text).toBe('Hi! How can I help?');
+    expect(result.text).not.toContain('knowledge base');
+  });
+
+  it.each(['Can you repeat?', 'Say that again.', 'Say it again.', 'What did you say?'])('repeats the distinct previous answer for %s', async (transcript) => {
+    const result = await handler.handle({ originalTranscript: transcript, transcript: 'previous expanded text', history: [{ transcript: 'What are your hours?', reply: 'We are open Monday through Friday.' }], clientId: 'c', callId: 'x', phone: 'p' } as any);
+    expect(result.text).toBe('We are open Monday through Friday.');
+    expect(knowledge.search).not.toHaveBeenCalled();
   });
 });

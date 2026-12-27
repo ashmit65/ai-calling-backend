@@ -79,6 +79,7 @@ export class ConversationOrchestrator {
       callId: callRecord.id,
       phone: input.phone,
       clientId: input.clientId,
+      originalTranscript: input.transcript,
       transcript: effectiveTranscript,
       userName: input.userName,
       history,
