@@ -26,6 +26,7 @@ model Client {
   createdAt    DateTime            @default(now())
   documents    KnowledgeDocument[]
   users        User[]
+  appointments Appointment[]
 }
 
 model KnowledgeDocument {
@@ -78,6 +79,7 @@ model User {
   role      String   @default("CLIENT_ADMIN")
   clientId  String?
   calls     Call[]
+  appointments Appointment[]
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
   client    Client?  @relation(fields: [clientId], references: [id])
@@ -91,4 +93,21 @@ model CallAnalytics {
   tokenCount Int?     // only populated for LLM branch
   latencyMs  Int      // how long the branch took in ms
   createdAt  DateTime @default(now())
+}
+
+model Appointment {
+  id        String   @id @default(uuid())
+  clientId  String
+  userId    String
+  startAt   DateTime
+  endAt     DateTime
+  status    String   @default("CONFIRMED")
+  isDemo    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([clientId, userId, startAt])
+  @@index([clientId, startAt])
+  // The active partial unique index is maintained in migration SQL because Prisma cannot model it.
 }
