@@ -6,14 +6,22 @@ import { AppModule } from './../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { CacheService } from '../src/redis/cache.service';
 import { LlmService } from '../src/llm/llm.service';
+import * as jwt from 'jsonwebtoken';
 
 // Set all required env vars BEFORE any module or class is instantiated.
 // This prevents LlmService (and others) from throwing in their constructors.
 process.env.API_KEY = 'test-secret-key';
+process.env.GROQ_API_KEY = 'test-groq-key';
+process.env.JWT_SECRET = 'test-jwt-secret';
 process.env.NVIDIA_API_KEY = 'test-nvidia-key';
 process.env.DEEPGRAM_API_KEY = 'test-deepgram-key';
 process.env.ELEVENLABS_API_KEY = 'test-elevenlabs-key';
 process.env.DATABASE_URL = 'postgresql://test:test@localhost:5433/test';
+
+const testJwt = jwt.sign(
+  { id: 'test-user', clientId: 'test-client', email: 'test@example.com', role: 'USER' },
+  process.env.JWT_SECRET,
+);
 
 describe('AI Calling Backend (e2e)', () => {
   let app: INestApplication<App>;
@@ -102,6 +110,7 @@ describe('AI Calling Backend (e2e)', () => {
       const res = await request(app.getHttpServer())
         .get('/calls')
         .set('x-api-key', 'test-secret-key')
+        .set('Authorization', `Bearer ${testJwt}`)
         .expect(200);
 
       expect(Array.isArray(res.body)).toBe(true);
@@ -111,7 +120,8 @@ describe('AI Calling Backend (e2e)', () => {
     it('/calls (GET) should succeed with 200 when valid Bearer token is provided', async () => {
       const res = await request(app.getHttpServer())
         .get('/calls')
-        .set('Authorization', 'Bearer test-secret-key')
+        .set('x-api-key', 'test-secret-key')
+        .set('Authorization', `Bearer ${testJwt}`)
         .expect(200);
 
       expect(Array.isArray(res.body)).toBe(true);
