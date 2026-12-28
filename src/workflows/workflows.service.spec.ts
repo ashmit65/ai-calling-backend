@@ -6,7 +6,7 @@ describe('WorkflowsService', () => {
   it('explains booking without claiming it happened', () => {
     const result = service.handle('I want to book an appointment');
     expect(result.status).toBe('pending');
-    expect(result.message).toContain('preferred date and time');
+    expect(result.message).toBe("I can't book appointments here. Please contact customer care.");
     expect(result.message).not.toMatch(/confirmed|will receive/i);
   });
 

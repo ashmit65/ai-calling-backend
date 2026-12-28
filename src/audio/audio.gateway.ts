@@ -78,13 +78,15 @@ export class AudioGateway {
         client.emit('audio-error', {
           stage,
           message: 'No speech was detected. Try again and speak clearly.',
+          code: 'empty_audio',
+          recoverable: true,
         });
         return;
       }
 
       const user = client.data?.user;
       if (!user?.id || !user?.clientId) {
-        client.emit('audio-error', { stage: 'conversation', message: 'User login is required to save chats.' });
+        client.emit('audio-error', { stage: 'conversation', message: 'Please sign in again.', code: 'failed', recoverable: false });
         return;
       }
 
@@ -122,13 +124,26 @@ export class AudioGateway {
         stack,
       );
 
+      const raw = error as any;
+      const status = raw?.status ?? raw?.response?.status;
+      const detailsLower = details.toLowerCase();
+      const code = status === 429 || detailsLower.includes('rate limit') || detailsLower.includes('too many requests')
+        ? 'rate_limit'
+        : detailsLower.includes('timeout') || raw?.code === 'ETIMEDOUT' || raw?.code === 'ECONNABORTED'
+          ? 'timeout'
+          : 'failed';
+      const recoverable = stage !== 'speech' && (code === 'rate_limit' || code === 'timeout' || stage === 'transcription');
       const message =
         stage === 'speech'
-          ? 'Your text reply is ready, but speech audio could not be generated. Check the backend logs.'
+          ? 'Speech playback failed. Listening will resume.'
           : stage === 'conversation'
-            ? 'Your speech was transcribed, but the system could not process it. Check the backend logs.'
-            : 'Speech could not be transcribed. Check the backend logs.';
-      client.emit('audio-error', { stage, message });
+            ? 'I could not process that turn. Please try again.'
+            : code === 'rate_limit'
+              ? 'The speech service is busy. I will try again shortly.'
+              : code === 'timeout'
+                ? 'Speech processing took too long. Please try again.'
+                : 'I could not hear that. Please try again.';
+      client.emit('audio-error', { stage, message, code, recoverable, retryAfterMs: code === 'rate_limit' ? 3000 : undefined });
     }
   }
 }

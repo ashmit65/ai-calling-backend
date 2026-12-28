@@ -70,7 +70,10 @@ describe('AudioGateway', () => {
     expect(client.emit).toHaveBeenLastCalledWith('audio-error', {
       stage: 'speech',
       message:
-        'Your text reply is ready, but speech audio could not be generated. Check the backend logs.',
+        'Speech playback failed. Listening will resume.',
+      code: 'failed',
+      recoverable: false,
+      retryAfterMs: undefined,
     });
     delete process.env.TTS_PROVIDER;
   });
@@ -89,6 +92,8 @@ describe('AudioGateway', () => {
     expect(client.emit).toHaveBeenCalledWith('audio-error', {
       stage: 'transcription',
       message: 'No speech was detected. Try again and speak clearly.',
+      code: 'empty_audio',
+      recoverable: true,
     });
     expect(orchestrator.process).not.toHaveBeenCalled();
     expect(ttsService.synthesize).not.toHaveBeenCalled();

@@ -39,7 +39,7 @@ export class WorkflowsService {
         action: 'book',
         status: 'pending',
         message:
-          'To book an appointment, provide your preferred date and time and a support representative will help schedule it.',
+          "I can't book appointments here. Please contact customer care.",
       };
     }
 
